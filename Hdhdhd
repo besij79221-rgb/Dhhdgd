@@ -1,0 +1,108 @@
+repeat task.wait() until game:IsLoaded()
+
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local HRP = LP.Character:WaitForChild("HumanoidRootPart")
+local workspace = game:GetService("Workspace")
+
+-- Anti AFK
+local vu = game:GetService("VirtualUser")
+LP.Idled:Connect(function()
+    vu:Button2Down(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+    task.wait(1)
+    vu:Button2Up(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+end)
+
+-- أسماء كل الصناديق
+local ChestNames = {
+    "Chest",
+    "GoldChest",
+    "WaterChest",
+    "FarmChest",
+    "FragmentChest",
+    "RareChest",
+    "LegendChest"
+}
+
+-- حالة التشغيل
+_G.BringChestsActive = false
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = game.CoreGui
+ScreenGui.Name = "SuperChestGUI"
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0,220,0,60)
+Frame.Position = UDim2.new(0,20,0,20)
+Frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+Frame.BorderSizePixel = 0
+Frame.Parent = ScreenGui
+
+local Button = Instance.new("TextButton")
+Button.Size = UDim2.new(1,0,1,0)
+Button.BackgroundColor3 = Color3.fromRGB(0,150,255)
+Button.TextColor3 = Color3.new(1,1,1)
+Button.Font = Enum.Font.SourceSansBold
+Button.TextSize = 18
+Button.Text = "Bring & Collect Chests"
+Button.Parent = Frame
+
+-- دالة لإخفاء الصندوق
+local function HideChest(chest)
+    if chest:IsA("BasePart") then
+        chest.Transparency = 1
+        chest.CanCollide = false
+        chest.Anchored = true
+    end
+end
+
+-- دالة نقل كل الصناديق تحت رجلك
+local function BringAllChests()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        for _, name in pairs(ChestNames) do
+            if obj.Name:match(name) and obj:IsA("BasePart") then
+                HideChest(obj)
+                obj.CFrame = HRP.CFrame - Vector3.new(0,3,0)
+            end
+        end
+    end
+end
+
+-- دالة جمع كل الصناديق بسرعة
+local function CollectAllChests()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        for _, name in pairs(ChestNames) do
+            if obj.Name:match(name) and obj:IsA("BasePart") then
+                local TouchPart = Instance.new("Part")
+                TouchPart.Size = Vector3.new(1,1,1)
+                TouchPart.CFrame = obj.CFrame
+                TouchPart.Anchored = true
+                TouchPart.CanCollide = false
+                TouchPart.Transparency = 1
+                TouchPart.Parent = workspace
+                task.wait(0.01)
+                TouchPart:Destroy()
+            end
+        end
+    end
+end
+
+-- ربط الزر بالوظائف
+Button.MouseButton1Click:Connect(function()
+    _G.BringChestsActive = not _G.BringChestsActive
+    if _G.BringChestsActive then
+        Button.Text = "جارِ Bring & Collect..."
+        task.spawn(function()
+            while _G.BringChestsActive do
+                if LP.Character and HRP then
+                    BringAllChests()
+                    CollectAllChests()
+                end
+                task.wait(0.05)
+            end
+        end)
+    else
+        Button.Text = "Bring & Collect Chests"
+    end
+end)
